@@ -1,0 +1,47 @@
+name: App Store Screenshots by AppLaunchFlow
+description: Export App Store and Google Play screenshots from your AppLaunchFlow project into Fastlane folders.
+author: AppLaunchFlow
+branding:
+  icon: smartphone
+  color: purple
+inputs:
+  api-key:
+    description: AppLaunchFlow API key with read and create exports access. Store it as a repository secret.
+    required: true
+  project-id:
+    description: ID of the AppLaunchFlow project to export.
+    required: true
+  formats:
+    description: Store sizes to export, separated by commas or new lines, for example ios.phone.6.9 and android.phone.
+    required: true
+  languages:
+    description: Saved languages to export, separated by commas or new lines, for example en-US and de-DE.
+    required: true
+  variant-id:
+    description: Screenshot set to export. Uses the active set when empty.
+    required: false
+  output:
+    description: New folder for the screenshots, relative to the workspace.
+    required: false
+    default: store-screenshots
+  release-id:
+    description: Name for this export. Runs that share it reuse the same export. Uses the workflow run when empty.
+    required: false
+  timeout-minutes:
+    description: How long to wait for the export, from 1 to 120 minutes.
+    required: false
+    default: "30"
+outputs:
+  render-id:
+    description: ID of the finished export.
+  screenshot-count:
+    description: Number of screenshots saved.
+  output-path:
+    description: Folder that holds the export.
+  ios-path:
+    description: Fastlane screenshots folder for deliver. Empty without iOS sizes.
+  android-path:
+    description: Fastlane metadata folder for supply. Empty without Android sizes.
+runs:
+  using: node24
+  main: src/index.mjs

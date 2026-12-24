@@ -1,0 +1,10 @@
+{
+  "name": "applaunchflow-action",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub Action that exports App Store and Google Play screenshots from AppLaunchFlow as Fastlane folders.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test" }
+}
