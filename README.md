@@ -8,7 +8,7 @@ Export your App Store and Google Play screenshots in CI. The action renders the 
     api-key: ${{ secrets.APPLAUNCHFLOW_API_KEY }}
     project-id: 3f2b8c1e-5a47-4d0f-9b6e-2c7d1a9e4f30
     formats: ios.phone.6.9, android.phone
-    languages: en-US, de-DE
+    languages: en, de
 ```
 
 You get:
@@ -53,8 +53,8 @@ jobs:
             ios.tablet.13
             android.phone
           languages: |
-            en-US
-            de-DE
+            en
+            de
 
       - uses: actions/upload-artifact@v7
         with:
@@ -99,6 +99,8 @@ The upload steps need Fastlane and your own store credentials. Fastlane explains
 **App Store sizes:** `ios.phone.6.9`, `ios.phone.6.5`, `ios.phone.6.3`, `ios.phone.6.1`, `ios.phone.duo-inner`, `ios.phone.duo-outer`, `ios.tablet.13`, `ios.tablet.12.9`, `ios.tablet.11`, `ios.tablet.10.5`
 
 **Google Play sizes:** `android.phone`, `android.tablet7`, `android.tablet10`
+
+**Languages:** the codes AppLaunchFlow uses, such as `en`, `en-GB`, `de`, `fr`, `es`, `es-MX`, `pt-BR`, `ja` or `zh-CN`. The export folders get the store codes, so `en` becomes `en-US`.
 
 ## Outputs
 

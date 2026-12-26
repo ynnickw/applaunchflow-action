@@ -15,7 +15,7 @@ inputs:
     description: Store sizes to export, separated by commas or new lines, for example ios.phone.6.9 and android.phone.
     required: true
   languages:
-    description: Saved languages to export, separated by commas or new lines, for example en-US and de-DE.
+    description: Saved languages to export, separated by commas or new lines, for example en and de.
     required: true
   variant-id:
     description: Screenshot set to export. Uses the active set when empty.

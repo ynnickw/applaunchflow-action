@@ -105,7 +105,7 @@ export async function startServer({ routes = {}, manifest = manifestFor(), archi
     const seen = calls.filter((c) => c.path === call.path && c.method === call.method).length;
     const send = (status, value, headers = {}) => {
       response.writeHead(status, { "content-type": "application/json", ...headers });
-      response.end(JSON.stringify(value));
+      response.end(JSON.stringify(status < 300 ? { data: value, meta: { requestId: "req_test" } } : value));
     };
     const custom = routes[`${call.method} ${call.path}`]?.({ call, seen, send, response });
     if (custom) return;

@@ -64,7 +64,7 @@ export function readInputs(env) {
   const languages = list(required(env, "languages"));
   const invalid = languages.filter((language) => !LANGUAGE.test(language));
   if (invalid.length)
-    throw new Error(`Invalid language: ${invalid.join(", ")}. Use codes such as en-US or de-DE.`);
+    throw new Error(`Invalid language: ${invalid.join(", ")}. Use codes such as en, de or pt-BR.`);
   if (languages.length > 40) throw new Error("Export up to 40 languages at a time.");
 
   const timeoutMinutes = Number(input(env, "timeout-minutes") || 30);

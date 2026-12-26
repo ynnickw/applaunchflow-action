@@ -23,7 +23,7 @@ async function setup(t, serverOptions, overrides = {}) {
     "INPUT_API-KEY": KEY,
     "INPUT_PROJECT-ID": PROJECT,
     INPUT_FORMATS: "ios.phone.6.9\nandroid.phone",
-    INPUT_LANGUAGES: "en-US, de-DE",
+    INPUT_LANGUAGES: "en, de",
     INPUT_OUTPUT: "store-screenshots",
     ...overrides,
   };
@@ -43,7 +43,7 @@ test("exports, verifies and saves the Fastlane folders", async (t) => {
   assert.deepEqual(create.body, {
     projectId: PROJECT,
     formats: ["android.phone", "ios.phone.6.9"],
-    languages: ["de-DE", "en-US"],
+    languages: ["de", "en"],
     package: "fastlane",
   });
   assert.match(create.headers["idempotency-key"], /^[a-f0-9]{64}$/);
@@ -66,12 +66,12 @@ test("a re-run reuses the export, a new run or other settings do not", () => {
     "INPUT_API-KEY": KEY,
     "INPUT_PROJECT-ID": PROJECT,
     INPUT_FORMATS: "ios.phone.6.9, android.phone",
-    INPUT_LANGUAGES: "en-US",
+    INPUT_LANGUAGES: "en",
   };
   const key = (changes) => readInputs({ ...env, ...changes }).idempotencyKey;
   assert.equal(key({}), key({ INPUT_FORMATS: "android.phone\nios.phone.6.9", GITHUB_RUN_ATTEMPT: "2" }));
   assert.notEqual(key({}), key({ GITHUB_RUN_ID: "43" }));
-  assert.notEqual(key({}), key({ INPUT_LANGUAGES: "de-DE" }));
+  assert.notEqual(key({}), key({ INPUT_LANGUAGES: "de" }));
   assert.equal(
     key({ "INPUT_RELEASE-ID": "v2.1", GITHUB_RUN_ID: "1" }),
     key({ "INPUT_RELEASE-ID": "v2.1", GITHUB_RUN_ID: "2" }),
@@ -83,7 +83,7 @@ test("rejects wrong inputs before any request", () => {
     "INPUT_API-KEY": KEY,
     "INPUT_PROJECT-ID": PROJECT,
     INPUT_FORMATS: "ios.phone.6.9",
-    INPUT_LANGUAGES: "en-US",
+    INPUT_LANGUAGES: "en",
   };
   const cases = [
     [{ "INPUT_API-KEY": "" }, /"api-key"/],
@@ -135,6 +135,21 @@ test("explains API errors and never retries them", async (t) => {
     return true;
   });
   assert.equal(quota.server.calls.length, 1);
+
+  const storeCode = await setup(t, {
+    routes: {
+      "POST /api/v1/renders": ({ send }) => {
+        send(422, {
+          status: 422,
+          code: "missing_language",
+          title: "missing language",
+          detail: "Save the en-US translation on this variant before rendering.",
+        });
+        return true;
+      },
+    },
+  });
+  await assert.rejects(storeCode.start(), /for example en instead of en-US/);
 
   const wrongKey = await setup(t, {}, { "INPUT_API-KEY": "alf_other" });
   await assert.rejects(wrongKey.start(), /Check that the api-key input/);

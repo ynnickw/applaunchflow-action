@@ -14,11 +14,15 @@ const HELP = {
   409: "This release-id was already used with other settings. Pick a new release-id.",
 };
 
+const CODE_HELP = {
+  missing_language: "Languages use the codes from AppLaunchFlow, for example en instead of en-US and de instead of de-DE.",
+};
+
 export class ApiError extends Error {
   constructor(status, problem) {
     const code = typeof problem?.code === "string" ? problem.code : "";
     const reason = problem?.detail || problem?.title || `Request failed with status ${status}`;
-    const hint = code.startsWith("api_") ? "" : (HELP[status] ?? "");
+    const hint = code.startsWith("api_") ? "" : (CODE_HELP[code] ?? HELP[status] ?? "");
     super([reason, hint].filter(Boolean).join(" "));
     this.status = status;
     this.code = code;
@@ -56,7 +60,7 @@ export function createClient({ apiKey, baseUrl, secondMs = 1000 }) {
         await sleep(retryDelay(undefined, attempt, secondMs));
         continue;
       }
-      if (response.ok) return response.json();
+      if (response.ok) return (await response.json()).data;
       const retryable = response.status === 429 || response.status >= 500;
       if (retryable && attempt < MAX_ATTEMPTS) {
         await response.body?.cancel();
