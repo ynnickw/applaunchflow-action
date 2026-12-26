@@ -7,15 +7,24 @@ const MAX_ATTEMPTS = 4;
 const MAX_PACKAGE_BYTES = 2 * 1024 ** 3;
 const ACTIVE = new Set(["queued", "dispatching", "rendering"]);
 
+const UNSETTLED = new Set(["idempotency_in_progress", "request_outcome_unknown"]);
+
+const START_NEW_RUN =
+  "Running this job again repeats this result. After you fix the project, start a new workflow run, or change release-id if you set one.";
+
 const HELP = {
   401: "Check that the api-key input holds a current AppLaunchFlow API key.",
   403: "The API key needs permission to read and create exports, and the project must belong to its account.",
-  404: "Check the project-id and variant-id inputs.",
-  409: "This release-id was already used with other settings. Pick a new release-id.",
+  404: `Check the project-id and variant-id inputs. ${START_NEW_RUN}`,
+  422: START_NEW_RUN,
 };
 
 const CODE_HELP = {
-  missing_language: "Languages use the codes from AppLaunchFlow, for example en instead of en-US and de instead of de-DE.",
+  idempotency_conflict: "This release-id was already used with other settings. Pick a new release-id.",
+  idempotency_in_progress: "Run the job again in a few minutes to continue this export.",
+  request_outcome_unknown:
+    "Run the job again to check this export. If this message repeats, contact AppLaunchFlow support with the request ID.",
+  missing_language: `Languages use the codes from AppLaunchFlow, for example en instead of en-US and de instead of de-DE. ${START_NEW_RUN}`,
 };
 
 export class ApiError extends Error {
@@ -24,8 +33,6 @@ export class ApiError extends Error {
     const reason = problem?.detail || problem?.title || `Request failed with status ${status}`;
     const hint = code.startsWith("api_") ? "" : (CODE_HELP[code] ?? HELP[status] ?? "");
     super([reason, hint].filter(Boolean).join(" "));
-    this.status = status;
-    this.code = code;
     this.requestId = problem?.requestId;
   }
 }
@@ -61,13 +68,13 @@ export function createClient({ apiKey, baseUrl, secondMs = 1000 }) {
         continue;
       }
       if (response.ok) return (await response.json()).data;
-      const retryable = response.status === 429 || response.status >= 500;
+      const problem = await response.json().catch(() => null);
+      const retryable = response.status === 429 || response.status >= 500 || UNSETTLED.has(problem?.code);
       if (retryable && attempt < MAX_ATTEMPTS) {
-        await response.body?.cancel();
         await sleep(retryDelay(response, attempt, secondMs));
         continue;
       }
-      throw new ApiError(response.status, await response.json().catch(() => null));
+      throw new ApiError(response.status, problem);
     }
   }
 
@@ -96,7 +103,7 @@ export function createClient({ apiKey, baseUrl, secondMs = 1000 }) {
         if (render.status === "succeeded") return render;
         if (!ACTIVE.has(render.status))
           throw new Error(
-            `The export ended as ${render.status}${render.errorCode ? ` (${render.errorCode})` : ""}. Export ID: ${id}.`,
+            `The export ended as ${render.status}${render.errorCode ? ` (${render.errorCode})` : ""}. Export ID: ${id}. ${START_NEW_RUN}`,
           );
         if (Date.now() + 5 * secondMs > deadline)
           throw new Error(

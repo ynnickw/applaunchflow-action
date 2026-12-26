@@ -113,6 +113,40 @@ test("waits out rate limits and short outages", async (t) => {
   assert.equal(creates[0].headers["idempotency-key"], creates[1].headers["idempotency-key"]);
 });
 
+test("waits for an export request that is still being saved", async (t) => {
+  for (const code of ["idempotency_in_progress", "request_outcome_unknown"]) {
+    const { server, start } = await setup(t, {
+      routes: {
+        "POST /api/v1/renders": ({ seen, send }) =>
+          seen === 1 ? (send(409, { status: 409, code }, { "retry-after": "5" }), true) : false,
+      },
+    });
+    assert.equal((await start()).count, 3);
+    const creates = server.calls.filter((call) => call.method === "POST");
+    assert.equal(creates.length, 2);
+    assert.equal(creates[0].headers["idempotency-key"], creates[1].headers["idempotency-key"]);
+  }
+});
+
+test("explains each request conflict", async (t) => {
+  const cases = [
+    ["idempotency_conflict", 1, /Pick a new release-id/],
+    ["idempotency_in_progress", 4, /again in a few minutes/],
+    ["request_outcome_unknown", 4, /contact AppLaunchFlow support/],
+  ];
+  for (const [code, attempts, message] of cases) {
+    const { server, start } = await setup(t, {
+      routes: { "POST /api/v1/renders": ({ send }) => (send(409, { status: 409, code }), true) },
+    });
+    await assert.rejects(start(), (error) => {
+      assert.match(error.message, message);
+      assert.equal(error.message.includes("Pick a new release-id"), code === "idempotency_conflict");
+      return true;
+    });
+    assert.equal(server.calls.length, attempts);
+  }
+});
+
 test("explains API errors and never retries them", async (t) => {
   const quota = await setup(t, {
     routes: {
@@ -149,7 +183,7 @@ test("explains API errors and never retries them", async (t) => {
       },
     },
   });
-  await assert.rejects(storeCode.start(), /for example en instead of en-US/);
+  await assert.rejects(storeCode.start(), /for example en instead of en-US.*start a new workflow run/);
 
   const wrongKey = await setup(t, {}, { "INPUT_API-KEY": "alf_other" });
   await assert.rejects(wrongKey.start(), /Check that the api-key input/);
@@ -164,7 +198,7 @@ test("reports a failed export", async (t) => {
       },
     },
   });
-  await assert.rejects(start(), /ended as failed \(render_failed\)/);
+  await assert.rejects(start(), /ended as failed \(render_failed\).*start a new workflow run/);
 });
 
 test("stops waiting at the timeout", async (t) => {
@@ -206,10 +240,11 @@ test("refuses packages that do not match their list", async (t) => {
 });
 
 test("keeps files that are already in the output folder", async (t) => {
-  const { start, workspace } = await setup(t);
+  const { server, start, workspace } = await setup(t);
   await mkdir(join(workspace, "store-screenshots"));
   await writeFile(join(workspace, "store-screenshots/mine.png"), "mine");
   await assert.rejects(start(), /already has files in it/);
+  assert.equal(server.calls.length, 0);
   assert.equal(await readFile(join(workspace, "store-screenshots/mine.png"), "utf8"), "mine");
 });
 

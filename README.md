@@ -115,7 +115,7 @@ The upload steps need Fastlane and your own store credentials. Fastlane explains
 ## Good to know
 
 - **Re-running a failed job does not use another export.** The same workflow run continues the export it started.
-- **To export new changes, start a new run.** With a fixed `release-id`, change its value as well.
+- **To export new changes, start a new run.** This also applies after you fix a project whose export failed. With a fixed `release-id`, change its value as well.
 - **Nothing is overwritten.** The action stops if the output folder already has files in it.
 - **Every file is checked** against the size and checksum in the export before it is saved.
 

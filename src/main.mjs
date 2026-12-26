@@ -3,7 +3,7 @@ import { appendFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { createClient } from "./client.mjs";
 import { readInputs } from "./inputs.mjs";
-import { savePackage } from "./package.mjs";
+import { assertFree, savePackage } from "./package.mjs";
 
 function escape(value) {
   return String(value).replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
@@ -41,6 +41,7 @@ export async function run(env, { log = console.log, secondMs } = {}) {
   if (secret) log(`::add-mask::${escape(secret)}`);
 
   const inputs = readInputs(env);
+  await assertFree(inputs.output);
   const client = createClient({ apiKey: inputs.apiKey, baseUrl: inputs.baseUrl, secondMs });
 
   const created = await client.createRender(inputs);
