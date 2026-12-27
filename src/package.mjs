@@ -9,7 +9,7 @@ const EXTRA_FILES = ["manifest.json", "checksums.sha256"];
 const IMAGE_PATH =
   /^fastlane\/(?:screenshots\/[A-Za-z0-9-]+|metadata\/android\/[A-Za-z0-9-]+\/images\/(?:phoneScreenshots|sevenInchScreenshots|tenInchScreenshots))\/[A-Za-z0-9_.-]+\.png$/;
 
-async function assertFree(output) {
+export async function assertFree(output) {
   const existing = await readdir(output).catch((error) => {
     if (error.code === "ENOENT") return [];
     throw error;
